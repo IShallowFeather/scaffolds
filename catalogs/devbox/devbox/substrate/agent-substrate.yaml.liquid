@@ -13,7 +13,9 @@ cloudnative-pg:
   enabled: {% if context.existingCnpg == true or context.existingCnpg == "true" %}false{% else %}true{% endif %}
 
 # Substrate workers only run on devbox pools, so atelet only needs to run there too, on every pool of the cluster.
-# It doesn't tolerate the plural.sh/devbox-disk startup taint, so it waits for devbox-disk-prep to mount /var/lib/ate.
+# It waits for devbox-disk-prep to mount /var/lib/ate, which then labels the node plural.sh/devbox-disk-ready=true:
+# AKS node pools can't carry the plural.sh/devbox-disk startup taint, so the label is what gates it everywhere.
+# devbox-block-node falls back to this affinity, so it waits too.
 atelet:
   affinity:
     nodeAffinity:
@@ -22,6 +24,9 @@ atelet:
         - matchExpressions:
           - key: plural.sh/devbox-pool
             operator: Exists
+          - key: plural.sh/devbox-disk-ready
+            operator: In
+            values: ["true"]
 
 {% if context.cloud == 'aws' %}
 # ate-api-server and atelet get their S3 access through EKS Pod Identity associations made by the devbox stack.
