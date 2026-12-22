@@ -78,18 +78,18 @@ The stack warns when the add-on's configuration doesn't tolerate all taints.
    `diskMode: network`, the extra EBS volume),
 2. builds an mdadm RAID0 when there are several, formats it XFS (label `ate-data`, mounted with `prjquota` so
    per-actor project quotas are possible) and mounts it at `/var/lib/ate`,
-3. removes the `plural.sh/devbox-disk` taint and labels the node `plural.sh/devbox-disk-ready=true`.
+3. removes the `plural.sh/devbox-disk` taint, if the node has it, and labels the node `plural.sh/devbox-disk-ready=true`.
 
 It runs with `--block-slots=auto`, which also sets up the block volume slots devbox homes need on the node: homes are
 attached as raw block devices (`volumeMode: Block`).
 
-atelet doesn't tolerate the startup taint, so it never writes to the boot disk before the data disk is mounted.
-Substrate workers do, so the cluster autoscaler can size the pool from its template, and after a reboot the array
-is reassembled and remounted with the taint already gone, so atelet can race the remount too. A pod that started
-first keeps writing to the boot disk directory the mount hides (a worker's socket atelet can then never reach), so
-after each mount `devbox-disk-prep` deletes the node's pods that mount `/var/lib/ate` from the host and started
-before it, and their controllers recreate them on the data disk. Disks are only claimed on the node's first boot, so
-CSI volumes attached later are never touched.
+atelet only runs on nodes labelled `plural.sh/devbox-disk-ready=true`, so it never writes to the boot disk before the
+data disk is mounted. Substrate workers tolerate the startup taint, so the cluster autoscaler can size the pool from
+its template, and after a reboot the array is reassembled and remounted with the label already set, so atelet can race
+the remount too. A pod that started first keeps writing to the boot disk directory the mount hides (a worker's socket
+atelet can then never reach), so after each mount `devbox-disk-prep` deletes the node's pods that mount `/var/lib/ate`
+from the host and started before it, and their controllers recreate them on the data disk. Disks are only claimed on
+the node's first boot, so CSI volumes attached later are never touched.
 
 With GCP/Azure `diskMode: network` there is nothing to format. `/var/lib/ate` stays on the boot disk, so size
 `bootDiskSize` for the actors you expect per node.

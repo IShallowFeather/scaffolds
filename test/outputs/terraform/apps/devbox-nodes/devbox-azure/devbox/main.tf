@@ -49,10 +49,17 @@ resource "azurerm_kubernetes_cluster_node_pool" "devbox" {
     "plural.sh/devbox-pool" = var.pool
   }
 
+  # No plural.sh/devbox-disk startup taint: AKS refuses to remove a taint configured on its node pool, so
+  # devbox-disk-prep could never lift it. atelet waits for the plural.sh/devbox-disk-ready label instead.
   node_taints = [
     "ate.dev/sandboxClass=microvm:NoSchedule",
-    "plural.sh/devbox-disk=pending:NoSchedule",
   ]
+
+  # Workers request ate.dev/kvm, which atelet only advertises once a node is up. The cluster autoscaler builds a pool
+  # scaled to zero from its scale set's tags, so without this it never scales a devbox pool up from zero.
+  tags = {
+    "k8s.io_cluster-autoscaler_node-template_resources_ate.dev_kvm" = "4096"
+  }
 
   upgrade_settings {
     max_surge = "1"

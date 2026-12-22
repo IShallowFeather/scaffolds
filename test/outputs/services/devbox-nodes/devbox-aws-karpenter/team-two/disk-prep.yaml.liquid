@@ -36,8 +36,9 @@ subjects:
   namespace: devbox-nodes
 ---
 # devbox-disk-prep ships in the agent-harness base image. On a node's first boot it formats the disks whose model
-# matches DISK_MODEL (RAID0 when there are several) as XFS, mounts them at /var/lib/ate and lifts the
-# plural.sh/devbox-disk startup taint. Afterwards it only reassembles and remounts. --block-slots=auto also sets up
+# matches DISK_MODEL (RAID0 when there are several) as XFS, mounts them at /var/lib/ate, lifts the
+# plural.sh/devbox-disk startup taint where the node has one and labels the node plural.sh/devbox-disk-ready=true,
+# which atelet waits for. Afterwards it only reassembles and remounts. --block-slots=auto also sets up
 # the block volume slots that devbox homes in Block volume mode need on the node.
 apiVersion: apps/v1
 kind: DaemonSet
